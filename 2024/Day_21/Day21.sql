@@ -98,11 +98,11 @@ return with rec as
 			where RobotID = @RobotCount
 GO
 declare @Input varchar(max) =
-'879A
-508A
-463A
-593A
-189A'
+'029A
+980A
+179A
+456A
+379A'
 	, @NumKePad varchar(max) =
 '789
 456

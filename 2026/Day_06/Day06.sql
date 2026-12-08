@@ -13,7 +13,6 @@ drop table if exists AOC_2026_Day05_Edges
 drop table if exists #Corners
 drop table if exists #Distances
 drop table if exists #Distances1
-drop table if exists #Sides
 
 create table AOC_2026_Day05_Map
 	(Light int
@@ -74,18 +73,7 @@ from #Distances
 group by LastLight, Steps
 having count(*) = 4
 
---part 2 only works with the real input (maybe only my real input :))
-drop table if exists #Coordinates
-
-create table #Coordinates(p int,
-							y int,
-							x int
-							)
-insert into #Coordinates
-values(1, 47, 30)
-	, (2, 29, 59)
-	, (3, 56, 35)
-
+----part 2 works off of the understanding that point 1 is closest to the western wall
 ;with i as
 	(select i.Light StartLight
 			, last_value(i1.Light) within group (graph path) LastLight,
@@ -102,87 +90,56 @@ into #Distances1
 from i
 where LastLight != StartLight
 
-;with i as
-	(select top 1 i1.StartLight, i1.LastLight, left(i1.Rt, charindex(',', i1.Rt, 1)) FirstStep
-		from #Distances i2026
-			inner join #Distances i1 on i1.StartLight = i2026.StartLight
-								and left(i1.Rt, charindex(',', i1.Rt, 1)) = left(i2026.Rt, charindex(',', i2026.Rt, 1))
-		where i2026.LastLight = 2026
-			and i1.LastLight in (1, 2, 3)
-		order by i1.Steps
-	)
-	, i1 as
-	(select *
-		from #Distances
-		where LastLight in (select Light
-							from #Corners
+;with ClosestSide as
+	(select top 1 LastLight Side, Steps
+		from #Distances1
+		where StartLight = 1
+			and LastLight in (select Light1
+								from #Input
+								group by Light1
+								having count(*) = 3
 							)
-			and LastLight != StartLight
+		order by Steps
+	)
+	, Walls as
+	(select Rt Wall
+		from #Distances
+		where StartLight in (select Light
+								from #Corners
+							)
+			and LastLight in (select Light
+								from #Corners
+							)
 			and Steps = (select sqrt(count(*))
 							from AOC_2026_Day05_Map
 						) - 1
 	)
-	, i2 as
-	(select i1.StartLight, i1.Rt
-		from i
-			inner join i1 on i1.StartLight = i.StartLight
-						and i1.Rt like i.FirstStep + '%'
+	, WesternWall as
+	(select top 1 Side, Steps, Wall
+		from ClosestSide
+			inner join Walls on concat(',', Wall, ',') like concat('%,', Side, ',%')
 	)
 	, Sides as
-	(select StartLight, ordinal, cast([value] as int) Side
-		from i2
-			cross apply string_split(Rt, ',', 1)
+	(select cast([value] as int) Side, ordinal
+		from WesternWall
+			cross apply string_split(Wall, ',', 1)
 	)
-	, i3 as
-	(select s.StartLight, d.StartLight CoordinateLight, s.Side, s.ordinal, d.Steps, row_number() over(partition by d.StartLight order by d.Steps) rn
-		from Sides s
-			inner join #Distances1 d on LastLight = Side
-		where d.StartLight in (1, 2, 3)
-	)
-	, i4 as
-	(select top 1 *
-		from i3
-		where rn = 1
+	, ClosestSideTo2026 as
+	(select top 1 s.Side, s.ordinal, d.Steps
+		from #Distances1 d
+			inner join Sides s on s.Side = LastLight
+		where StartLight = 2026
 		order by Steps
 	)
-select concat(y2026, ',', x2026) Answer2
-from i4
-	cross apply (select case CoordinateLight
-							when 1 then 'Left'
-							when 3 then 'Buttom'
-							when 2 then 'Unknown'
-						end Wall
-				) w
-	inner join #Coordinates on p = i4.CoordinateLight
-	cross apply (select y + case Wall
-							when 'Top' then -1
-							when 'Bottom' then 1
-							else 0
-						end * i4.Steps SideY
-					, x + case Wall
-								when 'Left' then -1
-								when 'Right' then 1
-								else 0
-							end * i4.Steps SideX
-				) sco
-	cross apply (select top 1 s.ordinal, d.Steps
-					from Sides s
-						inner join #Distances1 d on d.StartLight = 2026
-													and d.LastLight = s.Side
-					order by d.Steps
-				) ds
-	cross apply (select sco.SideY + case Wall
-									when 'Left' then -(ds.ordinal - i4.ordinal)
-									when 'Right' then -(ds.ordinal - i4.ordinal)
-									when 'Top' then ds.Steps
-									when 'Buttom' then -ds.Steps
-									else 0
-								end y2026
-					, sco.SideX + case Wall
-									when 'Left' then ds.Steps
-									when 'Right' then -ds.Steps
-									when 'Top' then -(ds.ordinal - i4.ordinal)
-									when 'Buttom' then -(ds.ordinal - i4.ordinal)
-									else 0
-								end x2026
-				) co2026
+select concat(p2026Y, ',', p2026X)
+from WesternWall w
+	inner join Sides sw on sw.Side = w.Side
+	cross join ClosestSideTo2026 s2
+	cross join (values(47, 30)) p1(y, x)
+	cross apply (select w.Steps DistanceToSideClosestTo1
+					, sw.ordinal OrdinalOfSideClosestTo1
+					, s2.Steps DistanceToSideClosestTo2026
+					, s2.ordinal OrdinalOfSideClosestTo2026
+				) v
+	cross apply (select y + (OrdinalOfSideClosestTo2026 - OrdinalOfSideClosestTo1)*iif(OrdinalOfSideClosestTo2026 > OrdinalOfSideClosestTo1, -1, 1) p2026Y
+						, x - DistanceToSideClosestTo1 + DistanceToSideClosestTo2026 p2026X) v1

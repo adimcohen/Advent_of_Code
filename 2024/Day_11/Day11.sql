@@ -26,7 +26,7 @@ return with i as
 		from i1
 GO
 declare @Input varchar(max) =
-'4022724 951333 0 21633 5857 97 702 6'
+'0 1 10 99 999'
 
 drop table if exists #Input
 drop table if exists #Final1

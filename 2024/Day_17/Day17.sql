@@ -46,11 +46,11 @@ return with rec as
 		from res
 GO
 declare @Input varchar(max) =
-'Register A: 47719761
+'Register A: 729
 Register B: 0
 Register C: 0
 
-Program: 2,4,1,5,7,5,0,3,4,1,1,6,5,5,3,0'
+Program: 0,1,5,4,3,0'
 
 drop table if exists #Input
 drop table if exists #Rec
