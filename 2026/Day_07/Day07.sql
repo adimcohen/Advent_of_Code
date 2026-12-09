@@ -1,4 +1,4 @@
-create or alter function fn_AOC_2026_Day_06_FindPoint(@Locations varchar(max),
+create or alter function fn_AOC_2026_Day_07_FindPoint(@Locations varchar(max),
 														@Point varchar(100)) returns table
 as
 return select cast(json_value([value], '$.x') as bigint) x
@@ -6,7 +6,7 @@ return select cast(json_value([value], '$.x') as bigint) x
 		from openjson(concat('[', @Locations, ']'))
 		where json_value([value], '$.p') = @Point
 GO
-create or alter function fn_AOC_2026_Day_06_TransformMatrix(@Matrix varchar(max),
+create or alter function fn_AOC_2026_Day_07_TransformMatrix(@Matrix varchar(max),
 															@ID int) returns table
 as
 return with Matrix as
@@ -100,12 +100,12 @@ from rec
 		select cast(concat(Locations, ','
 					, iif(i.i2 = 'between'
 						, (select i1 p, (f1.x + f2.x)/2 x, (f1.y + f2.y)/2 y
-							from fn_AOC_2026_Day_06_FindPoint(r.Locations, i.i3) f1
-								inner join fn_AOC_2026_Day_06_FindPoint(r.Locations, i.i4) f2 on 1 = 1
+							from fn_AOC_2026_Day_07_FindPoint(r.Locations, i.i3) f1
+								inner join fn_AOC_2026_Day_07_FindPoint(r.Locations, i.i4) f2 on 1 = 1
 							for json path, without_array_wrapper
 						)
 						, (select i1 p, f.x + cast(i.i2 as bigint) x, f.y + cast(i.i3 as bigint) y
-							from fn_AOC_2026_Day_06_FindPoint(r.Locations, i.i4) f
+							from fn_AOC_2026_Day_07_FindPoint(r.Locations, i.i4) f
 							for json path, without_array_wrapper
 						)
 					)) as varchar(max)) Locations
@@ -120,7 +120,7 @@ from rec
 	)
 select concat(x, ',', y) Answer1
 from Final
-	cross apply fn_AOC_2026_Day_06_FindPoint(Locations, 'SHOVEL')
+	cross apply fn_AOC_2026_Day_07_FindPoint(Locations, 'SHOVEL')
 
 drop table if exists #Matrix
 
@@ -152,7 +152,7 @@ from #Matrix
 		select ID LastID, NewMatrix Matrix
 		from rec
 			cross apply (select LastID + 1 ID) n
-			cross apply fn_AOC_2026_Day_06_TransformMatrix(Matrix, ID)
+			cross apply fn_AOC_2026_Day_07_TransformMatrix(Matrix, ID)
 		where LastID < (select MaxID
 							from m
 						)
